@@ -1,9 +1,12 @@
 package com.example.studyplanner2
 
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,14 +34,18 @@ import kotlinx.coroutines.launch
 @Composable
 fun TodayRoute(viewModel: TodayViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val isFocusMode = rememberAirplaneModeOn() // new
+    AskNotificationPermission() // new
 
     TodayScreen(
         uiState = uiState,
+        isFocusMode = isFocusMode, // new
         onAddTask = { title -> viewModel.onAddTask(title) },
         onTaskCheckedChange = { task, done ->
             viewModel.onTaskCheckedChange(task, done)
         },
-        onMessageShown = { viewModel.onMessageShown() }
+        onMessageShown = { viewModel.onMessageShown() },
+        onRemindMe = { viewModel.onRemindMe() } // new
     )
 }
 
@@ -59,9 +66,11 @@ fun TaskRow(task: StudyTask, onCheckedChange: (StudyTask, Boolean) -> Unit) {
 @Composable
 fun TodayScreen(
     uiState: TodayUiState,
+    isFocusMode: Boolean, // new
     onAddTask: (String) -> Unit,
     onTaskCheckedChange: (StudyTask, Boolean) -> Unit,
-    onMessageShown: () -> Unit
+    onMessageShown: () -> Unit,
+    onRemindMe: () -> Unit // new
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -81,12 +90,21 @@ fun TodayScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Today", Modifier.weight(1f),
                     style = MaterialTheme.typography.headlineMedium)
+                TextButton(onClick = onRemindMe) { Text("Remind me") } // new
                 TextButton(onClick = {
                     scope.launch {
                         snackbarHostState.showSnackbar(
                             "Tick a task when you finish it")
                     }
                 }) { Text("Help") }
+            }
+            if (isFocusMode) { // new
+                Card(Modifier.fillMaxWidth()) {
+                    Text(
+                        "Focus mode: airplane mode is on. No distractions!",
+                        Modifier.padding(12.dp)
+                    )
+                }
             }
             AddTaskRow(onAddTask)
             when {
